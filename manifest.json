@@ -1,0 +1,16 @@
+{
+  "name": "Passkollen",
+  "short_name": "Passkollen",
+  "description": "Nedräkning till nästa pass på Coop Gubbängen.",
+  "lang": "sv",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EDEADF",
+  "theme_color": "#FFD91A",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

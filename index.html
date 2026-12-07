@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Passkollen</title>
+<meta name="description" content="Nedräkning till nästa pass på Coop Gubbängen för Anton och Elvin.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Passkollen">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#EDEADF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161A" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Mono:wght@400;500&family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one phone-wide column of shop paper on a shop floor. A yellow shelf label
+   holds the next shift as a "price", a red 2-for-1 sticker is Lekstuga, the schedule is a receipt. */
+:root{
+  --floor:#EDEADF; --ink:#17181C; --muted:#6A6A62; --line:rgba(23,24,28,.14);
+  --paper:#FBFAF4; --paper-ink:#17181C; --paper-muted:#77766C; --paper-line:rgba(23,24,28,.16);
+  --tag:#FFD91A; --sale:#E3372B; --anton:#2B5CE6; --elvin:#12885A;
+  --display:"Anton","Arial Narrow","Helvetica Neue",Impact,sans-serif;
+  --mono:"DM Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --body:"Familjen Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --floor:#14161A; --ink:#F1EEE4; --muted:#9A988E; --line:rgba(241,238,228,.16); color-scheme:dark; }
+}
+:root[data-theme="dark"]{ --floor:#14161A; --ink:#F1EEE4; --muted:#9A988E; --line:rgba(241,238,228,.16); color-scheme:dark; }
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--floor); color:var(--ink); font-family:var(--body); font-size:16px; line-height:1.4;
+  -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%;
+  padding:calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 16px);
+}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--anton);outline-offset:2px}
+.app{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- top bar ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;flex-direction:column;line-height:1.05}
+.brand b{font-family:var(--display);font-weight:400;font-size:26px;letter-spacing:.02em;text-transform:uppercase}
+.brand span{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.top-right{display:flex;align-items:center;gap:8px}
+.wx-now{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.chip{border:1.5px solid var(--ink);background:transparent;border-radius:999px;padding:7px 12px;font-weight:600;font-size:13px;cursor:pointer;min-height:36px}
+.chip:active{transform:translateY(1px)}
+
+/* ---------- demo banner ---------- */
+.demo{border:2px dashed var(--sale);border-radius:10px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.demo b{color:var(--sale);font-family:var(--mono);font-weight:500;letter-spacing:.06em}
+.demo button{flex:none}
+
+/* ---------- shelf labels ---------- */
+.tag{position:relative;background:var(--tag);color:var(--paper-ink);border-radius:6px;padding:16px 18px 16px;box-shadow:0 1px 0 rgba(0,0,0,.25),0 10px 22px -12px rgba(0,0,0,.45)}
+.tag.hero{transform:rotate(-1.2deg);margin:4px 2px 0}
+.tag.small{background:var(--paper);padding:13px 16px 13px}
+.tag.now{background:var(--sale);color:#fff}
+.tag::before{content:"";position:absolute;top:12px;right:14px;width:13px;height:13px;border-radius:50%;background:var(--floor);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+.tag-head{display:flex;align-items:baseline;gap:8px;font-family:var(--mono);font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;padding-right:26px}
+.tag-head .who{font-family:var(--display);font-size:22px;letter-spacing:.03em;line-height:1}
+.tag.small .tag-head .who{font-size:18px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;transform:translateY(-1px)}
+.tag.now .dot{box-shadow:0 0 0 2px #fff}
+.dot.anton{background:var(--anton)} .dot.elvin{background:var(--elvin)}
+.price{display:flex;align-items:flex-start;gap:8px;font-family:var(--display);line-height:.92;margin:8px 0 6px;letter-spacing:.01em;white-space:nowrap}
+.price .d{font-size:clamp(64px,23vw,104px)}
+.price .unit{font-size:clamp(20px,6.5vw,28px);margin-top:.35em;margin-right:6px}
+.price .hm{font-size:clamp(64px,23vw,104px)}
+.price .sec{font-size:clamp(26px,9vw,40px);margin-top:.12em;border-bottom:4px solid currentColor;padding-bottom:2px}
+.price.has-days .hm{font-size:clamp(40px,14vw,62px);margin-top:.12em}
+.price.has-days .sec{font-size:clamp(18px,6vw,26px);border-bottom-width:3px}
+.tag.small .price{margin:6px 0 4px}
+.tag.small .price .d,.tag.small .price .hm{font-size:clamp(40px,13vw,56px)}
+.tag.small .price .unit{font-size:18px}
+.tag.small .price .sec{font-size:20px;border-bottom-width:3px}
+.tag.small .price.has-days .hm{font-size:clamp(28px,9vw,38px)}
+.tag.small .price.has-days .sec{font-size:15px;border-bottom-width:2px}
+.tag-when{font-weight:700;font-size:16px}
+.tag.small .tag-when{font-size:15px}
+.tag-sub{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-family:var(--mono);font-size:12px;margin-top:4px;opacity:.82}
+.quip{margin-top:9px;padding-top:9px;border-top:1.5px dashed currentColor;font-size:14.5px;font-weight:500}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.3);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:#fff;border-radius:5px}
+.none{font-family:var(--display);font-size:34px;line-height:1.05;margin:8px 0 4px;text-transform:uppercase}
+
+/* ---------- lekstuga ---------- */
+.lek{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;border:2px solid var(--ink);border-radius:14px;padding:14px 16px 14px 12px}
+.lek.on{background:var(--sale);border-color:var(--sale);color:#fff}
+.burst{width:104px;height:104px;border:0;padding:0;background:var(--sale);color:#fff;cursor:pointer;display:grid;place-items:center;text-align:center;font-family:var(--display);line-height:.9;transform:rotate(-9deg);transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
+.burst:active{transform:rotate(6deg) scale(.93)}
+.lek.on .burst{background:var(--tag);color:var(--paper-ink)}
+.burst span{font-size:30px;display:block}
+.burst small{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;display:block;margin-top:5px}
+.lek h2{margin:0;font-family:var(--display);font-weight:400;font-size:26px;letter-spacing:.03em;text-transform:uppercase;line-height:1}
+.lek .count{font-family:var(--display);font-size:clamp(30px,10vw,42px);line-height:1;margin:6px 0 4px;white-space:nowrap}
+.lek .count small{font-size:.5em;margin-left:2px;margin-right:6px}
+.lek p{margin:0;font-size:14px}
+.lek .more{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:6px}
+.lek.on .more{color:rgba(255,255,255,.85)}
+
+/* ---------- section heads ---------- */
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:6px}
+.sec-head h2{margin:0;font-family:var(--display);font-weight:400;font-size:22px;letter-spacing:.03em;text-transform:uppercase}
+.sec-head span{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;text-align:right}
+
+/* ---------- timeline ---------- */
+.shelf{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:8px 0 6px}
+.axis,.row{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center}
+.axis{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:2px}
+.axis div:last-child{display:flex;justify-content:space-between}
+.row{padding:3px 0;border-top:1px solid var(--line)}
+.row .day{font-family:var(--mono);font-size:12px;text-transform:uppercase;white-space:nowrap}
+.row.today .day{font-weight:500}
+.row.today .day::after{content:" ●";color:var(--sale)}
+.row.past{opacity:.45}
+.track{position:relative;height:26px;border-radius:4px;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/17*3 - 1px),var(--line) calc(100%/17*3 - 1px),var(--line) calc(100%/17*3))}
+.track b{position:absolute;height:10px;border-radius:3px;min-width:3px}
+.track b.anton{top:2px;background:var(--anton)} .track b.elvin{bottom:2px;background:var(--elvin)}
+.track i{position:absolute;top:0;bottom:0;background:var(--sale);opacity:.28;border-left:2px solid var(--sale);border-right:2px solid var(--sale)}
+.track em{position:absolute;inset:0;display:flex;align-items:center;font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.04em;padding-left:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:8px;border-radius:2px;display:inline-block}
+
+/* ---------- receipt ---------- */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid var(--ink);border-radius:999px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:8px 6px;font-weight:600;font-size:14px;cursor:pointer;min-height:38px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--floor)}
+.receipt{background:var(--paper);color:var(--paper-ink);font-family:var(--mono);font-size:13px;padding:22px 16px 26px;position:relative;box-shadow:0 12px 26px -16px rgba(0,0,0,.5);
+  --z:10px;
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/var(--z) 51% repeat-x,conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/var(--z) 51% repeat-x;
+  mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/var(--z) 51% repeat-x,conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/var(--z) 51% repeat-x;}
+.r-head{text-align:center;line-height:1.5}
+.r-head b{font-family:var(--display);font-weight:400;font-size:24px;letter-spacing:.06em;display:block;line-height:1.1}
+.r-head span{color:var(--paper-muted);font-size:11.5px}
+.r-rule{border:0;border-top:1.5px dashed var(--paper-line);margin:12px 0}
+.r-week{display:flex;justify-content:space-between;font-weight:500;letter-spacing:.06em;margin:2px 0 6px}
+.r-line{display:grid;grid-template-columns:52px 14px 1fr auto 50px;gap:6px;align-items:baseline;padding:3px 0}
+.r-line .kr{text-align:right;white-space:nowrap}
+.r-line.off{color:var(--paper-muted)}
+.r-line.past{color:var(--paper-muted);text-decoration:line-through;text-decoration-thickness:1px}
+.r-line .ini{font-weight:500}
+.r-line .ini.anton{color:var(--anton)} .r-line .ini.elvin{color:var(--elvin)}
+.r-line .h{white-space:nowrap}
+.r-note{grid-column:3 / -1;font-size:11.5px;color:var(--paper-muted);margin-top:-1px}
+.r-note.lekn{color:var(--sale);font-weight:500}
+.r-sum{display:grid;grid-template-columns:1fr auto 64px;gap:10px;font-weight:500;padding:2px 0}
+.r-sum span:last-child{text-align:right}
+.r-sum.first{padding-top:6px;margin-top:4px;border-top:1px solid var(--paper-line)}
+.r-more{display:block;width:100%;border:1.5px dashed var(--paper-ink);background:transparent;color:var(--paper-ink);font-family:var(--mono);font-size:12.5px;padding:10px;cursor:pointer;border-radius:6px}
+.r-empty{text-align:center;color:var(--paper-muted);padding:14px 0}
+.barcode{display:block;width:100%;height:54px;border:0;padding:0;margin:16px 0 6px;cursor:pointer;background:
+  repeating-linear-gradient(90deg,var(--paper-ink) 0 2px,transparent 2px 5px,var(--paper-ink) 5px 6px,transparent 6px 8px,var(--paper-ink) 8px 12px,transparent 12px 14px,var(--paper-ink) 14px 15px,transparent 15px 19px,var(--paper-ink) 19px 22px,transparent 22px 23px)}
+.barcode:active{opacity:.6}
+.r-foot{text-align:center;color:var(--paper-muted);font-size:11.5px;min-height:2.9em;line-height:1.45}
+
+.earn{margin-top:10px;font-family:var(--mono);font-size:12px;letter-spacing:.04em;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.earn b{font-family:var(--display);font-weight:400;font-size:24px;letter-spacing:.02em}
+/* ---------- payslip ---------- */
+.seg.two{grid-template-columns:repeat(2,1fr)}
+.eco-ctl{display:flex;flex-direction:column;gap:8px}
+.s-row{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.s-row span:last-child{white-space:nowrap}
+.s-row.tot{font-weight:500;border-top:1px solid var(--paper-line);margin-top:5px;padding-top:7px}
+.s-row.dim{color:var(--paper-muted)}
+.s-net{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:10px;padding-top:10px;border-top:2px solid var(--paper-ink)}
+.s-net span{font-weight:500;letter-spacing:.06em}
+.s-net b{font-family:var(--display);font-weight:400;font-size:46px;line-height:.9;white-space:nowrap}
+.s-net b small{font-size:.42em;margin-left:4px}
+.s-note{color:var(--paper-muted);font-size:11.5px;line-height:1.5;margin-top:12px}
+.s-stamp{display:inline-block;border:2px solid var(--sale);color:var(--sale);font-weight:500;letter-spacing:.1em;padding:2px 8px;transform:rotate(-4deg);margin-top:6px;font-size:11px}
+/* ---------- leaderboard ---------- */
+.lb{display:flex;flex-direction:column;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:4px 0}
+.lb-row{display:grid;grid-template-columns:26px 58px 1fr 58px 62px;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-family:var(--mono);font-size:12.5px}
+.lb-row:first-child{border-top:0}
+.lb-row .rk{font-family:var(--display);font-size:17px;text-align:center;line-height:1.3;border-radius:4px}
+.lb-row.top .rk{background:var(--tag);color:var(--paper-ink)}
+.lb-row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-row .t{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.lb-row .t i{display:block;height:100%;border-radius:5px;background:var(--muted)}
+.lb-row .pt,.lb-row .kr{text-align:right;white-space:nowrap}
+.lb-row .kr{color:var(--muted)}
+.lb-row.us{font-weight:500;font-size:13.5px}
+.lb-row.us .nm{font-family:var(--body);font-weight:700}
+.lb-row.us.anton .t i{background:var(--anton)} .lb-row.us.elvin .t i{background:var(--elvin)}
+.lb-row.us .kr{color:var(--ink)}
+.lb-gap{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;padding:2px 0;border-top:1px solid var(--line)}
+.lb-note{font-size:13px;color:var(--muted);margin:0}
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{border:1.5px solid var(--line);border-radius:12px;padding:12px 12px 11px;min-width:0}
+.stat.wide{grid-column:1 / -1}
+.stat h3{margin:0 0 6px;font-family:var(--mono);font-weight:400;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.stat .big{font-family:var(--display);font-size:34px;line-height:1}
+.stat .big small{font-size:.48em;margin-left:3px}
+.stat p{margin:5px 0 0;font-size:13px;color:var(--muted)}
+.duel{display:grid;grid-template-columns:46px 1fr 122px;gap:8px;align-items:center;font-size:13.5px;margin-top:6px}
+.duel .t{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.duel .t i{display:block;height:100%;border-radius:6px}
+.duel .v{font-family:var(--mono);font-size:12.5px;text-align:right;white-space:nowrap}
+
+/* ---------- footer ---------- */
+.foot{display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--muted);margin-top:4px}
+.foot .btns{display:flex;flex-wrap:wrap;gap:8px}
+.foot .chip{color:var(--ink)}
+.hint{border:1.5px dashed var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);font-size:13.5px}
+
+/* ---------- sheet ---------- */
+dialog{border:0;padding:0;background:var(--floor);color:var(--ink);width:min(460px,100%);max-width:100%;max-height:88%;margin:auto auto 0;border-radius:18px 18px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,10,12,.55)}
+.sheet{padding:18px 18px calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column;gap:16px}
+.sheet-top{display:flex;justify-content:space-between;align-items:center}
+.sheet-top h2{margin:0;font-family:var(--display);font-weight:400;font-size:24px;text-transform:uppercase;letter-spacing:.03em}
+.sheet h3{margin:0 0 8px;font-family:var(--mono);font-weight:400;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);min-width:0}
+.form label.wide{grid-column:1 / -1}
+.form input,.form select,textarea{font:inherit;font-size:16px;color:var(--ink);background:transparent;border:1.5px solid var(--ink);border-radius:9px;padding:9px 10px;min-height:44px;width:100%;min-width:0}
+textarea{font-family:var(--mono);font-size:12px;min-height:64px;resize:vertical}
+.primary{border:0;background:var(--ink);color:var(--floor);border-radius:999px;padding:12px 16px;font-weight:700;cursor:pointer;min-height:46px}
+.primary.wide,.chip.wide{grid-column:1 / -1}
+.mlist{display:flex;flex-direction:column;gap:6px;font-family:var(--mono);font-size:12.5px}
+.mlist div{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.mlist button{border:0;background:transparent;color:var(--sale);font-weight:600;cursor:pointer;padding:6px 4px;font-family:var(--body)}
+.msg{font-size:13px;color:var(--muted);min-height:1.3em}
+
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+@media (prefers-reduced-motion: reduce){ .burst{transition:none} }
+</style>
+</head>
+<body>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<main class="app" id="app">
+  <header class="top">
+    <div class="brand"><b>Passkollen</b><span>Coop Gubbängen</span></div>
+    <div class="top-right">
+      <span class="wx-now" id="wxNow"></span>
+      <button class="chip" id="meBtn" type="button" aria-haspopup="dialog">Vem är du?</button>
+    </div>
+  </header>
+  <div id="demoSlot"></div>
+  <section id="heroSlot" aria-live="off"></section>
+  <section id="secondSlot"></section>
+  <section id="lekSlot"></section>
+
+  <div class="sec-head"><h2>I hyllan</h2><span id="shelfSpan"></span></div>
+  <section class="shelf" id="shelf"></section>
+
+  <div class="sec-head"><h2>Kvittot</h2><span id="syncSpan"></span></div>
+  <div class="seg" role="group" aria-label="Vems schema">
+    <button type="button" data-f="both" aria-pressed="true">Båda</button>
+    <button type="button" data-f="anton" aria-pressed="false">Anton</button>
+    <button type="button" data-f="elvin" aria-pressed="false">Elvin</button>
+  </div>
+  <section class="receipt" id="receipt"></section>
+
+  <div class="sec-head"><h2>Lönekuvertet</h2><span id="ecoSpan"></span></div>
+  <div class="eco-ctl">
+    <div class="seg two" role="group" aria-label="Vems lön" id="ecoWhoSeg">
+      <button type="button" data-ew="anton" aria-pressed="true">Anton</button>
+      <button type="button" data-ew="elvin" aria-pressed="false">Elvin</button>
+    </div>
+    <div class="seg two" role="group" aria-label="Månad" id="ecoMonthSeg"></div>
+  </div>
+  <section class="receipt" id="slip"></section>
+
+  <div id="lbWrap" hidden>
+    <div class="sec-head"><h2>Topplistan</h2><span id="lbSpan"></span></div>
+    <section class="lb" id="lb" style="margin-top:10px"></section>
+    <div class="btns" style="display:flex;margin-top:10px"><button class="chip" id="lbAllBtn" type="button">Visa alla</button></div>
+    <p class="lb-note" id="lbNote" style="margin-top:10px"></p>
+  </div>
+
+  <div class="sec-head"><h2>Kassarapport</h2><span id="statSpan"></span></div>
+  <section class="stats" id="stats"></section>
+
+  <footer class="foot">
+    <div class="btns">
+      <button class="chip" id="editBtn" type="button" aria-haspopup="dialog">Lägg in pass själv</button>
+      <button class="chip" id="reloadBtn" type="button">Hämta schemat igen</button>
+    </div>
+    <div class="hint" id="installHint" hidden>Gör den till en app: tryck på Dela-knappen i Safari och välj <b>Lägg till på hemskärmen</b>.</div>
+    <div id="footNote"></div>
+  </footer>
+</main>
+
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet">
+    <div class="sheet-top"><h2 id="sheetTitle">Inställningar</h2><button class="chip" id="closeSheet" type="button">Stäng</button></div>
+    <div>
+      <h3>Vem håller i telefonen?</h3>
+      <div class="seg" role="group" aria-label="Vem är du" id="meSeg">
+        <button type="button" data-me="anton" aria-pressed="false">Anton</button>
+        <button type="button" data-me="elvin" aria-pressed="false">Elvin</button>
+        <button type="button" data-me="" aria-pressed="true">Ingen</button>
+      </div>
+    </div>
+    <div id="codeWrap">
+      <h3>Kod</h3>
+      <form class="form" id="lockForm">
+        <label class="wide" id="lockLabel">Har du fått en kod? Skriv den här<input id="lockCode" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+        <button class="chip wide" type="submit" id="lockBtn">Lås upp</button>
+      </form>
+      <p class="msg" id="lockMsg" role="status"></p>
+    </div>
+    <div>
+      <h3>Lön · ändringar sparas bara på den här telefonen</h3>
+      <form class="form" id="payForm">
+        <label>Timlön, kr<input id="pRate" type="number" inputmode="decimal" step="0.01" min="0" required></label>
+        <label>Skattetabell<select id="pTable"><option>29</option><option>30</option><option>31</option><option>32</option><option>33</option><option>34</option></select></label>
+        <button class="primary wide" type="submit">Spara lönen</button>
+      </form>
+      <p class="msg" id="payMsg" role="status"></p>
+    </div>
+    <div>
+      <h3>Lägg in ett pass för hand</h3>
+      <form class="form" id="addForm">
+        <label>Vem<select id="fWho"><option value="anton">Anton</option><option value="elvin">Elvin</option></select></label>
+        <label>Datum<input id="fDate" type="date" required></label>
+        <label>Börjar<input id="fStart" type="time" required value="14:00"></label>
+        <label>Slutar<input id="fEnd" type="time" required value="21:00"></label>
+        <button class="primary wide" type="submit">Lägg till passet</button>
+      </form>
+      <p class="msg" id="addMsg" role="status"></p>
+    </div>
+    <div>
+      <h3>Egna pass på den här telefonen</h3>
+      <div class="mlist" id="mlist"></div>
+    </div>
+    <div>
+      <h3>Dela egna pass med den andra telefonen</h3>
+      <div class="form">
+        <button class="chip" id="copyCode" type="button">Kopiera schemakod</button>
+        <button class="chip" id="pasteCode" type="button">Läs in koden nedan</button>
+        <label class="wide">Schemakod<textarea id="codeBox" placeholder="Klistra in koden du fick här"></textarea></label>
+      </div>
+      <p class="msg" id="codeMsg" role="status"></p>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(function(){
+'use strict';
+var TZ='Europe/Stockholm', LAT=59.2637, LON=18.0822;
+var PEOPLE={anton:'Anton',elvin:'Elvin'};
+var DAYS=['mån','tis','ons','tors','fre','lör','sön'], MONTHS=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+
+/* ---------- storage (may be missing) ---------- */
+var store={get:function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+           set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- time in Stockholm, wherever the phone is ---------- */
+var partsFmt=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+function wall(ms){var o={};partsFmt.formatToParts(new Date(ms)).forEach(function(p){o[p.type]=p.value});return o}
+function offset(ms){var w=wall(ms);return Date.UTC(+w.year,+w.month-1,+w.day,+w.hour,+w.minute,+w.second)-Math.floor(ms/1000)*1000}
+function sthlm(date,time){var d=date.split('-'),t=time.split(':');var g=Date.UTC(+d[0],+d[1]-1,+d[2],+t[0],+t[1]);var a=g-offset(g);var b=g-offset(a);return b}
+function todayStr(ms){var w=wall(ms);return w.year+'-'+w.month+'-'+w.day}
+function hm(ms){var w=wall(ms);return w.hour+':'+w.minute}
+function dAdd(ds,n){var t=new Date(ds+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
+function dow(ds){return (new Date(ds+'T12:00:00Z').getUTCDay()+6)%7}
+function dDiff(a,b){return Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/864e5)}
+function isoWeek(ds){var d=new Date(ds+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+3-dow(ds));var y=d.getUTCFullYear();var j=new Date(Date.UTC(y,0,4,12));return 1+Math.round((d-j)/6048e5+((j.getUTCDay()+6)%7-3)/7)}
+function monday(ds){return dAdd(ds,-dow(ds))}
+function dayLabel(ds,today){var n=dDiff(today,ds);var base=DAYS[dow(ds)]+' '+(+ds.slice(8))+' '+MONTHS[+ds.slice(5,7)-1];return n===0?'i dag':n===1?'i morgon':base}
+function hrs(n){return (Math.round(n*10)/10).toLocaleString('sv-SE',{minimumFractionDigits:1,maximumFractionDigits:1})}
+function mins(hhmm){var p=hhmm.split(':');return +p[0]*60+ +p[1]}
+
+/* ---------- data ---------- */
+var synced={updated:null,source:'none',shifts:[]};
+var manual=store.get('pk.manual',[]);
+var me=store.get('pk.me','');
+var filter=store.get('pk.filter','both');
+var wx=null, model=null, boundary=0, board=null, sealed=null, lbAll=false, rcAll=false;
+
+function norm(list,flag,wantOff){
+  var out=[];
+  (list||[]).forEach(function(r){
+    if(!r||!!r.off!==!!wantOff||!PEOPLE[r.who]||!/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')||!/^\d{1,2}:\d{2}$/.test(r.start||'')||!/^\d{1,2}:\d{2}$/.test(r.end||''))return;
+    var s=sthlm(r.date,r.start), e=sthlm(r.date,r.end);
+    if(e<=s)e=sthlm(dAdd(r.date,1),r.end);
+    out.push({who:r.who,date:r.date,start:('0'+r.start).slice(-5),end:('0'+r.end).slice(-5),role:r.role||'',brks:(Array.isArray(r.breaks)?r.breaks:[]).filter(function(b){return b&&/^\d{1,2}:\d{2}$/.test(b[0])&&+b[1]>0}).map(function(b){return [mins(b[0]),+b[1]]}),off:r.off||'',s:s,e:e,src:flag});
+  });
+  return out;
+}
+function demoShifts(today){
+  var p=[['anton',1,'14:00','21:00','Kassa'],['elvin',2,'10:00','19:00','Frukt & grönt'],['anton',3,'07:00','16:00','Varuplock'],['elvin',3,'12:00','20:00','Kassa'],
+         ['anton',5,'12:00','21:00','Kassa'],['elvin',6,'15:00','22:00','Kassa'],['anton',8,'09:00','17:00','Varuplock'],['elvin',8,'13:00','21:00','Kassa'],['elvin',10,'07:00','15:00','Mejeri'],['anton',11,'14:00','22:00','Kassa']];
+  return p.map(function(r){return {who:r[0],date:dAdd(today,r[1]),start:r[2],end:r[3],role:r[4]}});
+}
+function build(now){
+  var today=todayStr(now);
+  var real=norm(synced.shifts,'sync').concat(norm(manual,'egen'));
+  var demo=real.length===0;
+  var all=(demo?norm(demoShifts(today),'demo'):real);
+  var seen={};
+  all=all.filter(function(x){var k=x.who+x.s+'-'+x.e;if(seen[k])return false;seen[k]=1;return true}).sort(function(a,b){return a.s-b.s||a.e-b.e});
+  var by={anton:[],elvin:[]};all.forEach(function(x){by[x.who].push(x)});
+  var lek=[];
+  by.anton.forEach(function(a){by.elvin.forEach(function(b){var s=Math.max(a.s,b.s),e=Math.min(a.e,b.e);if(e>s)lek.push({s:s,e:e,date:todayStr(s)})})});
+  lek.sort(function(a,b){return a.s-b.s});
+  var next={};
+  Object.keys(by).forEach(function(w){next[w]=by[w].filter(function(x){return x.e>now})[0]||null});
+  var nextLek=lek.filter(function(l){return l.e>now})[0]||null;
+  var times=[];all.forEach(function(x){times.push(x.s,x.e)});lek.forEach(function(l){times.push(l.s,l.e)});
+  var nb=times.filter(function(t){return t>now}).sort(function(a,b){return a-b})[0]||Infinity;
+  boundary=Math.min(nb,sthlm(dAdd(today,1),'00:00'));
+  return {now:now,today:today,demo:demo,all:all,offs:demo?[]:norm(synced.shifts,'sync',true),by:by,lek:lek,next:next,nextLek:nextLek,last:all.length?all[all.length-1].date:today};
+}
+
+/* ---------- pay: Fremia-Handels butik. Change the figures in the app and they stay on the phone ---------- */
+var PAY_DEF={rate:163.5,table:31};
+var pay=Object.assign({},PAY_DEF,store.get('pk.pay',{}));
+var ecoWho=store.get('pk.ecoWho',''), ecoMonth='';
+var HOL={};
+function hol(y){
+  if(HOL[y])return HOL[y];
+  var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
+  var E=y+'-'+p2(Math.floor((h+l-7*m+114)/31))+'-'+p2((h+l-7*m+114)%31+1),red={},eve={};
+  function sat(from){for(var n=0;n<7;n++){var ds=dAdd(from,n);if(dow(ds)===5)return ds}}
+  [[y+'-01-01','Nyårsdagen'],[y+'-01-06','Trettondagen'],[dAdd(E,-2),'Långfredagen'],[E,'Påskdagen'],[dAdd(E,1),'Annandag påsk'],[y+'-05-01','Första maj'],[dAdd(E,39),'Kristi himmelsfärd'],[dAdd(E,49),'Pingstdagen'],[y+'-06-06','Nationaldagen'],[sat(y+'-06-20'),'Midsommardagen'],[sat(y+'-10-31'),'Alla helgons dag'],[y+'-12-25','Juldagen'],[y+'-12-26','Annandag jul']].forEach(function(r){red[r[0]]=r[1]});
+  [[dAdd(E,-1),'Påskafton'],[dAdd(E,48),'Pingstafton'],[dAdd(sat(y+'-06-20'),-1),'Midsommarafton'],[y+'-12-24','Julafton'],[y+'-12-31','Nyårsafton']].forEach(function(r){eve[r[0]]=r[1]});
+  return HOL[y]={red:red,eve:eve};
+}
+function dayName(ds){var H=hol(+ds.slice(0,4));return H.red[ds]||H.eve[ds]||''}
+/* OB windows in minutes of the day: [from, to, percent]. Never stacked: one level per minute.
+   Red day or Sunday 100 all day. Saturday or a big eve 100 from 12. Mon-Fri 18:15-20 is 50, 20-24 is 70.
+   Nights 00-05 are 70 and 05-06 is 50, Monday to Saturday. Same rules as ob_rules() in tools/build_data.py. */
+function obRules(ds){
+  var H=hol(+ds.slice(0,4)),w=dow(ds);
+  if(H.red[ds]||w===6)return [[0,1440,100]];
+  if(H.eve[ds]||w===5)return [[0,300,70],[300,360,50],[720,1440,100]];
+  return [[0,300,70],[300,360,50],[1095,1200,50],[1200,1440,70]];
+}
+/* Paid minutes and money for a shift, minute-proportional, unpaid breaks removed first. upto = stop at this minute of the day. */
+function shiftPay(x,upto){
+  var a=mins(x.start),end=mins(x.end);if(end<=a)end+=1440;
+  var b=upto==null?end:Math.max(a,Math.min(end,upto)),iv=[[a,b]];
+  (x.brks||[]).forEach(function(br){var s=br[0]<a?br[0]+1440:br[0],e=s+br[1],nx=[];
+    iv.forEach(function(p){if(Math.min(p[1],s)>p[0])nx.push([p[0],Math.min(p[1],s)]);if(p[1]>e)nx.push([Math.max(p[0],e),p[1]])});iv=nx});
+  var o={min:0,ob:{50:0,70:0,100:0}};
+  iv.forEach(function(p){o.min+=p[1]-p[0];for(var d=0;d<2;d++){var lo=Math.max(p[0],d*1440),hi=Math.min(p[1],(d+1)*1440);if(hi<=lo)continue;
+    obRules(d?dAdd(x.date,1):x.date).forEach(function(r){var s=Math.max(lo,r[0]+d*1440),e=Math.min(hi,r[1]+d*1440);if(e>s)o.ob[r[2]]+=e-s})}});
+  o.h=o.min/60;o.pts=(o.min+o.ob[50]*.5+o.ob[70]*.7+o.ob[100])/60;o.base=o.h*pay.rate;o.tot=o.pts*pay.rate;o.obKr=o.tot-o.base;
+  return o;
+}
+function minOfDay(x,ms){return (ms-sthlm(x.date,'00:00'))/6e4}
+function obNote(sp){var t=[];[50,70,100].forEach(function(k){if(sp.ob[k]>0)t.push('OB '+k+' % '+hrs(sp.ob[k]/60)+' h')});return t.join(' · ')}
+/* Tax as if this were the only income: Skatteverket's 2026 rules for someone under 66,
+   nudged to published rows of table 30. An estimate. */
+function taxYear(fi,rate){
+  var P=59200,ga;
+  if(fi<=.99*P)ga=.423*P;else if(fi<=2.72*P)ga=.423*P+.2*(fi-.99*P);else if(fi<=3.11*P)ga=.77*P;else if(fi<=7.88*P)ga=.77*P-.1*(fi-3.11*P);else ga=.293*P;
+  ga=Math.min(fi,Math.ceil(ga/100)*100);
+  var bi=Math.max(0,fi-ga),kom=bi*rate,jb;
+  if(fi<=.91*P)jb=fi;else if(fi<=3.24*P)jb=.91*P+.3874*(fi-.91*P);else if(fi<=8.08*P)jb=1.813*P+.251*(fi-3.24*P);else jb=3.027*P;
+  var jsa=Math.max(0,Math.min(kom,(jb-ga)*rate)),ps=Math.min(bi*.01,1292),red=bi<=40000?0:Math.min(1500,(bi-40000)*.0075),stat=Math.max(0,bi-643000)*.2;
+  return Math.max(0,kom-jsa-red)+ps+stat;
+}
+var TAX_FIT=[[0,0],[12000,44.5],[16000,46.5],[25000,87.5],[30000,108],[35000,128.5],[40000,148]];
+function taxMonth(g){
+  if(g<=0)return 0;
+  var t=taxYear(g*12,pay.table/100)/12,f=TAX_FIT,r=f[f.length-1][1];
+  for(var i=1;i<f.length;i++)if(g<=f[i][0]){r=f[i-1][1]+(f[i][1]-f[i-1][1])*(g-f[i-1][0])/(f[i][0]-f[i-1][0]);break}
+  return Math.max(0,Math.round(t+r));
+}
+function kr(n){return Math.round(n).toLocaleString('sv-SE')}
+function kr2(n){return n.toLocaleString('sv-SE',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function monthName(ym){return ['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'][+ym.slice(5)-1]}
+/* Pay arrives on the 15th of the month after, or the bank day before. */
+function bankDay(ds){var H=hol(+ds.slice(0,4));while(dow(ds)>=5||H.red[ds]||H.eve[ds]){ds=dAdd(ds,-1);H=hol(+ds.slice(0,4))}return ds}
+function paydayFor(ym){var y=+ym.slice(0,4),mo=+ym.slice(5)+1;if(mo>12){mo=1;y++}return bankDay(y+'-'+p2(mo)+'-15')}
+function econ(m,who,ym){
+  var o={n:0,min:0,pts:0,ob:{50:0,70:0,100:0},first:null,last:null,soFar:0};
+  m.all.forEach(function(x){
+    if(x.date.slice(0,7)!==ym)return;
+    if(!o.first||x.date<o.first)o.first=x.date;if(!o.last||x.date>o.last)o.last=x.date;
+    if(x.who!==who)return;
+    var p=shiftPay(x);o.n++;o.min+=p.min;o.pts+=p.pts;[50,70,100].forEach(function(k){o.ob[k]+=p.ob[k]});
+    if(x.s<m.now)o.soFar+=x.e<=m.now?p.tot:shiftPay(x,minOfDay(x,m.now)).tot;
+  });
+  o.base=o.min/60*pay.rate;o.gross=o.pts*pay.rate;o.tax=taxMonth(o.gross);o.net=o.gross-o.tax;
+  return o;
+}
+
+/* ---------- weather (Open-Meteo, free, no key) ---------- */
+function wmo(c){
+  if(c===0)return ['☀️','klart'];if(c<=2)return ['🌤️','halvklart'];if(c===3)return ['☁️','mulet'];if(c<=48)return ['🌫️','dimma'];
+  if(c<=57)return ['🌦️','duggregn'];if(c<=67)return ['🌧️','regn'];if(c<=77)return ['🌨️','snö'];if(c<=82)return ['🌧️','skurar'];if(c<=86)return ['🌨️','snöbyar'];return ['⛈️','åska'];
+}
+function wxAt(ms){
+  if(!wx||!wx.t)return null;var w=wall(ms);var key=w.year+'-'+w.month+'-'+w.day+'T'+w.hour+':00';var i=wx.t.indexOf(key);
+  if(i<0)return null;var m=wmo(wx.code[i]);return {temp:Math.round(wx.temp[i]),rain:wx.rain[i],icon:m[0],text:m[1]};
+}
+function wxLine(w){return w?w.icon+' '+w.temp+'° '+w.text+(w.rain>=40?' · '+w.rain+' % risk för nederbörd':''):''}
+function loadWx(){
+  var c=store.get('pk.wx',null);
+  if(c&&c.at&&Date.now()-c.at<36e5){wx=c;return Promise.resolve()}
+  var u='https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&hourly=temperature_2m,precipitation_probability,weather_code&current=temperature_2m,weather_code&timezone=Europe%2FStockholm&forecast_days=16';
+  return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+    wx={at:Date.now(),t:j.hourly.time,temp:j.hourly.temperature_2m,rain:j.hourly.precipitation_probability,code:j.hourly.weather_code,
+        cur:j.current?{temp:Math.round(j.current.temperature_2m),code:j.current.weather_code}:null};
+    store.set('pk.wx',wx);
+  }).catch(function(){ if(c)wx=c; });
+}
+
+/* ---------- words ---------- */
+function pick(arr,seed){return arr[Math.abs(seed)%arr.length]}
+function quip(shift,now,isMe){
+  var left=shift.s-now, seed=Math.floor(shift.s/6e4)+Math.floor(now/36e5)+(shift.who==='elvin'?1:0), w=wxAt(shift.s), you=isMe;
+  if(left<=0){
+    var toEnd=shift.e-now;
+    if(toEnd<30*6e4)return pick(['Snart fri. Börja smyga mot omklädningsrummet.','Sista rycket. Kunden med 40 pantburkar kommer nu.'],seed);
+    if(now-shift.s<45*6e4)return pick(['Precis instämplad. Bara resten kvar.','Passet har börjat. Le mot kön.'],seed);
+    return pick(['Håll ut. Pantmaskinen tror på dig.','Någon frågar snart var jästen står.','Halvvägs är också en plats.','Fronta mjölken, tänk på lönen.'],seed);
+  }
+  if(left<30*6e4)return pick(['SPRING.','Nu borde skorna redan vara på.'],seed);
+  if(left<3*36e5)return pick(['Dags att leta upp namnskylten.','Ät något nu. Rasten är längre bort än du tror.'],seed);
+  if(w&&left<36*36e5){
+    if(w.rain>=60)return 'Risk för blött när passet börjar. Paraply eller blöt uniform.';
+    if(w.temp<=-3)return w.temp+'° när du ska dit. Mössa, vantar, värdighet.';
+    if(w.temp>=22)return w.temp+'° ute och du ska in i kylrummet. Lyx.';
+  }
+  if(left<24*36e5)return pick([you?'Under ett dygn kvar. Njut av soffan medan du har den.':'Under ett dygn kvar. Någon borde säga det till '+PEOPLE[shift.who]+'.','Stryk tröjan i kväll, tacka dig själv i morgon.'],seed);
+  if(left<72*36e5)return pick(['Fortfarande ledig. Gör något du inte får betalt för.','Lugnt än så länge. Kassan klarar sig utan dig.'],seed);
+  return pick(['Långt kvar. Glöm att butiken finns.','Ledig i flera dagar. Rena semestern.','Så här långt bort ser jobbet nästan trevligt ut.'],seed);
+}
+var WISDOM=['Pip. Den som frontar hyllan frontar sitt liv.','Pip. Påse? 7 kronor. Vänskap? Ovärderlig.','Pip. Det finns alltid en till pall i lagret.','Pip. Ingen har någonsin hittat jästen på första försöket.','Pip. Kvitto på att ni är bäst.','Pip. Extrapris på lediga dagar, tyvärr slut i lager.','Pip. Pantmaskinen är full. Det är den alltid.'];
+
+/* ---------- countdown ---------- */
+function split(ms){ms=Math.max(0,ms);var s=Math.floor(ms/1000);return {d:Math.floor(s/86400),h:Math.floor(s%86400/3600),m:Math.floor(s%3600/60),s:s%60}}
+function p2(n){return (n<10?'0':'')+n}
+function priceHTML(ms){
+  var c=split(ms);
+  return '<div class="price num'+(c.d?' has-days':'')+'">'+(c.d?'<span class="d">'+c.d+'</span><span class="unit">'+(c.d===1?'dag':'dgr')+'</span>':'')+
+         '<span class="hm">'+p2(c.h)+':'+p2(c.m)+'</span><span class="sec">'+p2(c.s)+'</span></div>';
+}
+function shortCount(ms){var c=split(ms);return (c.d?c.d+'<small>d</small>':'')+p2(c.h)+':'+p2(c.m)+':'+p2(c.s)}
+
+/* ---------- render ---------- */
+function shiftWhen(x,today){return dayLabel(x.date,today)+' '+x.start+'–'+x.end}
+function tagHTML(who,m,cls){
+  var x=m.next[who], name=PEOPLE[who], isMe=me===who, tagWho='<span class="dot '+who+'"></span><span class="who">'+esc(name)+'</span>'+(isMe?'<span>· du</span>':'');
+  if(!x)return '<article class="tag '+cls+'"><div class="tag-head"><span>Nästa pass</span>'+tagWho+'</div><div class="none">Inget inlagt</div><div class="tag-sub"><span>Antingen ledig eller så har schemat inte släppts.</span></div></article>';
+  var working=x.s<=m.now, w=wxAt(working?x.e:x.s), sp=shiftPay(x), hday=dayName(x.date);
+  var h='<article class="tag '+cls+(working?' now':'')+'" data-who="'+who+'">'+
+    '<div class="tag-head"><span>'+(working?'Jobbar nu · slutar om':'Nästa pass om')+'</span></div>'+
+    '<div class="tag-head" style="margin-top:6px">'+tagWho+'</div>'+
+    '<div data-count="'+(working?x.e:x.s)+'" data-kind="price">'+priceHTML((working?x.e:x.s)-m.now)+'</div>'+
+    '<div class="tag-when">'+esc(shiftWhen(x,m.today))+'</div>'+
+    '<div class="tag-sub">'+(hday?'<span>'+esc(hday)+'</span>':'')+(x.role?'<span>'+esc(x.role)+'</span>':'')+'<span>'+hrs(sp.h)+' h betalt</span><span>värt '+kr(sp.tot)+' kr'+(sp.obKr>0?', varav OB '+kr(sp.obKr):'')+'</span>'+(w?'<span>'+(working?'vid slutet: ':'')+esc(wxLine(w))+'</span>':'')+(x.src==='egen'?'<span>eget pass</span>':'')+'</div>';
+  if(working)h+='<div class="earn"><span>INTJÄNAT HITTILLS I DAG</span><b class="num" data-earn="'+who+'">'+kr2(shiftPay(x,minOfDay(x,m.now)).tot)+' kr</b></div>';
+  if(working)h+='<div class="bar" role="progressbar" aria-label="Hur långt in i passet" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round((m.now-x.s)/(x.e-x.s)*100)+'"><i data-prog="'+x.s+','+x.e+'" style="width:'+((m.now-x.s)/(x.e-x.s)*100).toFixed(1)+'%"></i></div>';
+  if(cls.indexOf('hero')>=0||working)h+='<div class="quip">'+esc(quip(x,m.now,isMe))+'</div>';
+  return h+'</article>';
+}
+function order(m){
+  return Object.keys(PEOPLE).sort(function(a,b){var x=m.next[a],y=m.next[b];if(!x&&!y)return 0;if(!x)return 1;if(!y)return -1;return x.s-y.s});
+}
+function starPoly(){var pts=[],n=14;for(var i=0;i<n*2;i++){var r=i%2?41:50,a=Math.PI*i/n;pts.push((50+r*Math.sin(a)).toFixed(1)+'% '+(50-r*Math.cos(a)).toFixed(1)+'%')}return 'polygon('+pts.join(',')+')'}
+var STAR=starPoly();
+function lekHTML(m){
+  var l=m.nextLek, burst='<button class="burst" id="burst" type="button" style="clip-path:'+STAR+'" aria-label="Fira lekstugan med konfetti"><div><span>2 FÖR 1</span><small>ANTON + ELVIN</small></div></button>';
+  if(!l)return '<article class="lek">'+burst+'<div><h2>Lekstuga</h2><p style="margin-top:6px">Ingen gemensam tid inlagd. Butiken får klara sig med en i taget.</p></div></article>';
+  var on=l.s<=m.now, rest=m.lek.filter(function(k){return k.s>l.s}).slice(0,3).map(function(k){return dayLabel(k.date,m.today)+' '+hm(k.s)+'–'+hm(k.e)});
+  return '<article class="lek'+(on?' on':'')+'">'+burst+'<div><h2>'+(on?'Lekstuga pågår':'Lekstuga om')+'</h2>'+
+    '<div class="count num" data-count="'+(on?l.e:l.s)+'" data-kind="short">'+shortCount((on?l.e:l.s)-m.now)+'</div>'+
+    '<p><b>'+esc(dayLabel(l.date,m.today))+' '+hm(l.s)+'–'+hm(l.e)+'</b> · '+hrs((l.e-l.s)/36e5)+' h tillsammans'+(on?' · kvar till den tar slut':'')+'</p>'+
+    (rest.length?'<div class="more">Sen: '+esc(rest.join(' · '))+'</div>':'')+'</div></article>';
+}
+function shelfHTML(m){
+  var end=dAdd(m.today,13), lastShown=m.last<end?(dDiff(m.today,m.last)<6?dAdd(m.today,6):m.last):end, h='', A=6*60, SPAN=17*60;
+  h+='<div class="axis"><div></div><div><span>06</span><span>09</span><span>12</span><span>15</span><span>18</span><span>21</span><span>23</span></div></div>';
+  function pos(a,b){var l=Math.max(0,(a-A)/SPAN*100),r=Math.min(100,(b-A)/SPAN*100);return 'left:'+l.toFixed(2)+'%;width:'+Math.max(0,r-l).toFixed(2)+'%'}
+  for(var d=m.today;d<=lastShown;d=dAdd(d,1)){
+    var day=m.all.filter(function(x){return x.date===d}), bars='';
+    day.forEach(function(x){var e=mins(x.end);if(e<=mins(x.start))e=24*60;bars+='<b class="'+x.who+'" style="'+pos(mins(x.start),e)+'" title="'+PEOPLE[x.who]+' '+x.start+'–'+x.end+'"></b>'});
+    m.lek.filter(function(l){return l.date===d}).forEach(function(l){bars='<i style="'+pos(mins(hm(l.s)),mins(hm(l.e))||1440)+'"></i>'+bars});
+    if(!day.length)bars='<em>'+(d>m.last?'schema ej inlagt':'båda lediga')+'</em>';
+    h+='<div class="row'+(d===m.today?' today':'')+'"><div class="day num">'+DAYS[dow(d)]+' '+(+d.slice(8))+'/'+(+d.slice(5,7))+'</div><div class="track">'+bars+'</div></div>';
+  }
+  h+='<div class="legend"><span><i class="sw" style="background:var(--anton)"></i>Anton</span><span><i class="sw" style="background:var(--elvin)"></i>Elvin</span><span><i class="sw" style="background:var(--sale);opacity:.5"></i>Lekstuga</span></div>';
+  return h;
+}
+function receiptHTML(m){
+  var from=monday(m.today), cut=dAdd(from,14), full=m.all.concat(m.offs).filter(function(x){return x.date>=from&&(filter==='both'||x.who===filter)}).sort(function(a,b){return a.s-b.s||a.e-b.e});
+  var list=rcAll?full:full.filter(function(x){return x.date<cut}), more=full.length-list.length;
+  var h='<div class="r-head"><b>PASSKVITTO</b><span>Coop Gubbängen · '+(filter==='both'?'Anton & Elvin':PEOPLE[filter])+'<br>betalda timmar och kronor före skatt</span></div><hr class="r-rule">';
+  if(!list.length)return h+'<div class="r-empty">Inga pass att stämpla in på.</div>'+foot();
+  var wk=null, sum={anton:0,elvin:0}, sumKr={anton:0,elvin:0};
+  function closeWeek(){if(wk===null)return;var first=true;Object.keys(PEOPLE).forEach(function(w){if(filter==='both'||filter===w){h+='<div class="r-sum num'+(first?' first':'')+'"><span>SUMMA '+PEOPLE[w].toUpperCase()+'</span><span>'+hrs(sum[w])+' h</span><span>'+kr(sumKr[w])+'</span></div>';first=false}});h+='<hr class="r-rule">';sum={anton:0,elvin:0};sumKr={anton:0,elvin:0}}
+  list.forEach(function(x){
+    var w=isoWeek(x.date);
+    if(w!==wk){closeWeek();wk=w;h+='<div class="r-week"><span>VECKA '+w+'</span><span>'+(+monday(x.date).slice(8))+' '+MONTHS[+monday(x.date).slice(5,7)-1]+'</span></div>'}
+    var dl=DAYS[dow(x.date)].toUpperCase().slice(0,3)+' '+p2(+x.date.slice(8));
+    if(x.off){h+='<div class="r-line num off"><span>'+dl+'</span><span class="ini '+x.who+'">'+PEOPLE[x.who][0]+'</span><span>'+esc(x.off)+'</span><span class="h"></span><span class="kr">–</span></div>';return}
+    var sp=shiftPay(x), len=sp.h;sum[x.who]+=len;sumKr[x.who]+=sp.tot;
+    var past=x.e<=m.now, ov=m.lek.filter(function(l){return l.s<x.e&&l.e>x.s}), wxx=past?null:wxAt(x.s), notes=[], hd=dayName(x.date);
+    if(hd)notes.push(esc(hd));if(obNote(sp))notes.push(obNote(sp));if(wxx)notes.push(wxx.icon+' '+wxx.temp+'°');if(x.src==='egen')notes.push('eget');
+    h+='<div class="r-line num'+(past?' past':'')+'"><span>'+dl+'</span><span class="ini '+x.who+'">'+PEOPLE[x.who][0]+'</span><span>'+x.start+'–'+x.end+'</span><span class="h">'+hrs(len)+' h</span><span class="kr">'+kr(sp.tot)+'</span>'+
+       (notes.length?'<span class="r-note">'+notes.join(' · ')+'</span>':'')+
+       (ov.length&&!past?'<span class="r-note lekn">★ LEKSTUGA '+ov.map(function(l){return hm(l.s)+'–'+hm(l.e)}).join(', ')+'</span>':'')+'</div>';
+  });
+  closeWeek();
+  if(more>0||rcAll&&full.some(function(x){return x.date>=cut}))h+='<button class="r-more" id="rcBtn" type="button">'+(rcAll?'Visa bara två veckor':'Visa hela kvittot, '+more+' pass till')+'</button>';
+  return h+foot();
+  function foot(){return '<button class="barcode" id="barcode" type="button" aria-label="Skanna streckkoden"></button><div class="r-foot" id="wisdom">Tack för i dag. Välkommen åter.<br>Tryck på streckkoden.</div>'}
+}
+function slipHTML(m){
+  var months={};m.all.forEach(function(x){months[x.date.slice(0,7)]=1});months=Object.keys(months).sort();
+  var cur=m.today.slice(0,7);
+  if(months.indexOf(ecoMonth)<0)ecoMonth=months.indexOf(cur)>=0?cur:(months[0]||cur);
+  if(!PEOPLE[ecoWho])ecoWho=me||'anton';
+  $('ecoMonthSeg').style.gridTemplateColumns='repeat('+Math.max(1,months.length)+',1fr)';
+  $('ecoMonthSeg').innerHTML=months.map(function(ym){return '<button type="button" data-em="'+ym+'" aria-pressed="'+(ym===ecoMonth)+'">'+monthName(ym).slice(0,3)+' '+ym.slice(2,4)+'</button>'}).join('');
+  document.querySelectorAll('#ecoWhoSeg [data-ew]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.ew===ecoWho))});
+  var o=econ(m,ecoWho,ecoMonth), pd=paydayFor(ecoMonth), h='', row=function(a,b,c){return '<div class="s-row num'+(c?' '+c:'')+'"><span>'+a+'</span><span>'+b+'</span></div>'};
+  $('ecoSpan').textContent=monthName(ecoMonth)+' '+ecoMonth.slice(0,4);
+  h+='<div class="r-head"><b>LÖNESPEC</b><span>'+PEOPLE[ecoWho]+' · '+monthName(ecoMonth)+' '+ecoMonth.slice(0,4)+'<br><span class="s-stamp">UPPSKATTNING</span></span></div><hr class="r-rule">';
+  if(!o.n)return h+'<div class="r-empty">Inga pass inlagda den här månaden.</div>';
+  h+=row('Timlön '+hrs(o.min/60)+' h × '+kr2(pay.rate),kr(o.base));
+  [[50,'kväll'],[70,'sen kväll'],[100,'helg']].forEach(function(k){if(o.ob[k[0]]>0)h+=row('OB '+k[0]+' % '+k[1]+' · '+hrs(o.ob[k[0]]/60)+' h',kr(o.ob[k[0]]/60*pay.rate*k[0]/100))});
+  h+=row('BRUTTO',kr(o.gross),'tot');
+  h+=row('Skatt enligt tabell '+pay.table+', ungefär','−'+kr(o.tax));
+  h+='<div class="s-net"><span>UT PÅ KONTOT</span><b class="num">'+kr(o.net)+'<small>kr</small></b></div>';
+  h+='<hr class="r-rule">';
+  if(ecoMonth===cur)h+=row('Intjänat hittills i '+monthName(ecoMonth),'<span data-sofar="1">'+kr2(o.soFar)+'</span>');
+  h+=row('Snitt per timme med OB',kr2(o.gross/(o.min/60)));
+  h+=row('Om 19 % dras, som på tidigare lönespecar',kr(o.gross*.81),'dim');
+  var cov=!m.demo&&board&&board.months&&board.months[ecoMonth], c0=cov?cov.from:o.first, c1=cov?cov.to:o.last, partial=+c0.slice(8)>3||+c1.slice(8)<24;
+  h+='<div class="s-note">Betalas ut '+dayLabel(pd,m.today)+'. '+
+     (partial?'Schemat som är inläst täcker bara '+(+c0.slice(8))+'–'+(+c1.slice(8))+' '+MONTHS[+ecoMonth.slice(5)-1]+', så månaden är inte hel och skatten blir för låg. ':'')+
+     'Skatten är räknad som om det här vore enda inkomsten, med 2026 års regler. Semesterersättning är inte med.</div>';
+  return h;
+}
+function lbRender(m){
+  var mo=board&&board.months&&board.months[ecoMonth], wrap=$('lbWrap');
+  if(m.demo||!mo||!mo.rows||!mo.rows.length){wrap.hidden=true;return}
+  wrap.hidden=false;
+  var rows=mo.rows.map(function(r){return {who:r.who||'',n:r.who?PEOPLE[r.who]:String(r.n||'?'),pts:((+r.min||0)+(+r.ob50||0)*.5+(+r.ob70||0)*.7+(+r.ob100||0))/60,h:(+r.min||0)/60}}).sort(function(a,b){return b.pts-a.pts});
+  var max=rows[0].pts||1, h='', shown=0, skipped=false;
+  rows.forEach(function(r,i){
+    if(!lbAll&&i>=10&&!r.who){skipped=true;return}
+    if(skipped&&!lbAll){h+='<div class="lb-gap">· · ·</div>';skipped=false}
+    h+='<div class="lb-row num'+(i<3?' top':'')+(r.who?' us '+r.who:'')+'"><span class="rk">'+(i+1)+'</span><span class="nm">'+esc(r.n)+'</span><div class="t"><i style="width:'+(r.pts/max*100).toFixed(1)+'%"></i></div><span class="pt">'+hrs(r.pts)+' p</span><span class="kr">'+kr(r.pts*pay.rate)+'</span></div>';
+  });
+  $('lb').innerHTML=h;
+  $('lbAllBtn').textContent=lbAll?'Visa bara toppen':'Visa alla '+rows.length;
+  $('lbAllBtn').hidden=rows.length<=10;
+  var whole=+mo.from.slice(8)<=3&&+mo.to.slice(8)>=24;
+  $('lbSpan').textContent=(+mo.from.slice(8))+'–'+(+mo.to.slice(8))+' '+MONTHS[+ecoMonth.slice(5)-1]+(whole?'':' · inte hel månad');
+  $('lbNote').textContent='En poäng är en betald timme på vanlig tid. Kväll ger 1,5 poäng per timme, sen kväll 1,7 och helg 2. Poäng gånger timlön blir lönen före skatt. Kronorna här är räknade med '+kr2(pay.rate)+' kr i timmen för alla, och kollegorna står med initialer.';
+}
+function payday(today){
+  function pd(y,mo){return bankDay(y+'-'+p2(mo)+'-15')}
+  var y=+today.slice(0,4), mo=+today.slice(5,7), d=pd(y,mo);
+  if(d<today){mo++;if(mo>12){mo=1;y++}d=pd(y,mo)}
+  return {date:d,days:dDiff(today,d)};
+}
+function statsHTML(m){
+  var from=monday(m.today), to=dAdd(from,6), hw={anton:0,elvin:0};
+  var kw={anton:0,elvin:0};m.all.forEach(function(x){if(x.date>=from&&x.date<=to){var p=shiftPay(x);hw[x.who]+=p.h;kw[x.who]+=p.tot}});
+  var mx=Math.max(hw.anton,hw.elvin,1), lekH=0, lekN=0;
+  m.lek.forEach(function(l){if(l.e>m.now){lekH+=(l.e-Math.max(l.s,m.now))/36e5;lekN++}});
+  var pd=payday(m.today), prev=dAdd(pd.date.slice(0,8)+'01',-1).slice(0,7), lead=hw.anton===hw.elvin?'Oavgjort den här veckan.':(hw.anton>hw.elvin?'Anton':'Elvin')+' sliter mest den här veckan.';
+  var h='<div class="stat wide"><h3>Timmar vecka '+isoWeek(m.today)+'</h3>';
+  Object.keys(PEOPLE).forEach(function(w){h+='<div class="duel"><span>'+PEOPLE[w]+'</span><div class="t"><i style="width:'+(hw[w]/mx*100).toFixed(1)+'%;background:var(--'+w+')"></i></div><span class="v num">'+hrs(hw[w])+' h · '+kr(kw[w])+' kr</span></div>'});
+  h+='<p>'+lead+'</p></div>';
+  h+='<div class="stat"><h3>Lekstuga framåt</h3><div class="big num">'+hrs(lekH)+'<small>h</small></div><p>'+(lekN?'fördelat på '+lekN+' tillfälle'+(lekN>1?'n':''):'inget inbokat')+'</p></div>';
+  h+='<div class="stat"><h3>Löning</h3><div class="big num">'+(pd.days===0?'I DAG':pd.days+'<small>'+(pd.days===1?'dag':'dgr')+'</small>')+'</div><p>'+DAYS[dow(pd.date)]+' '+(+pd.date.slice(8))+' '+MONTHS[+pd.date.slice(5,7)-1]+', lönen för '+monthName(prev)+'</p></div>';
+  return h;
+}
+function render(){
+  var now=Date.now();model=build(now);var m=model, ord=order(m);
+  $('demoSlot').innerHTML=m.demo?'<div class="demo"><span><b>EXEMPEL</b> Passen här är påhittade tills schemat från SoftOne är inläst.</span><button class="chip" type="button" id="demoAdd">Lägg in pass</button></div>':'';
+  $('heroSlot').innerHTML=tagHTML(ord[0],m,'hero');
+  $('secondSlot').innerHTML=tagHTML(ord[1],m,'small');
+  $('lekSlot').innerHTML=lekHTML(m);
+  $('shelf').innerHTML=shelfHTML(m);
+  $('shelfSpan').textContent='06–23, dag för dag';
+  $('receipt').innerHTML=receiptHTML(m);
+  $('slip').innerHTML=slipHTML(m);
+  lbRender(m);
+  $('stats').innerHTML=statsHTML(m);
+  $('statSpan').textContent='vecka '+isoWeek(m.today);
+  var up=synced.updated?Date.parse(synced.updated):NaN;
+  $('syncSpan').textContent=m.demo?'exempelpass':isNaN(up)?'egna pass':'SoftOne '+dayLabel(todayStr(up),m.today)+' '+hm(up);
+  $('footNote').textContent=m.demo?'Inget schema inläst än.':isNaN(up)?'Visar pass som lagts in för hand på den här telefonen.':'Schemat lästes in från SoftOne '+dayLabel(todayStr(up),m.today)+' kl. '+hm(up)+'. Byten efter det syns inte förrän nästa inläsning.';
+  $('lockLabel').hidden=!!board;$('lockBtn').textContent=board?'Lås topplistan igen':'Lås upp';
+  $('wxNow').textContent=wx&&wx.cur?wmo(wx.cur.code)[0]+' '+wx.cur.temp+'° nu':'';
+  $('meBtn').textContent=me?PEOPLE[me]:'Vem är du?';
+  document.querySelectorAll('.seg [data-f]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.f===filter))});
+  document.querySelectorAll('#meSeg [data-me]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.me===me))});
+  renderManual();
+  if(m.nextLek&&m.nextLek.s<=now&&!render.partied){render.partied=true;setTimeout(confetti,500)}
+}
+function tick(){
+  var now=Date.now();
+  if(now>=boundary){render();return}
+  document.querySelectorAll('[data-count]').forEach(function(el){var left=+el.dataset.count-now;el.innerHTML=el.dataset.kind==='price'?priceHTML(left):shortCount(left)});
+  document.querySelectorAll('[data-earn]').forEach(function(el){var x=model.next[el.dataset.earn];if(x)el.textContent=kr2(shiftPay(x,minOfDay(x,now)).tot)+' kr'});
+  var sf=document.querySelector('[data-sofar]');if(sf){model.now=now;sf.textContent=kr2(econ(model,ecoWho,ecoMonth).soFar)}
+  document.querySelectorAll('[data-prog]').forEach(function(el){var p=el.dataset.prog.split(',');el.style.width=Math.min(100,(now-p[0])/(p[1]-p[0])*100).toFixed(1)+'%'});
+}
+
+/* ---------- manual shifts + sharing code ---------- */
+function renderManual(){
+  var el=$('mlist');
+  if(!manual.length){el.innerHTML='<span style="color:var(--muted)">Inga egna pass. De från SoftOne ändras inte här.</span>';return}
+  el.innerHTML=manual.map(function(r,i){return '<div><span>'+esc(PEOPLE[r.who]||r.who)+' · '+esc(r.date)+' · '+esc(r.start)+'–'+esc(r.end)+'</span><button type="button" data-del="'+i+'">Ta bort</button></div>'}).join('');
+}
+function saveManual(){manual.sort(function(a,b){return (a.date+a.start).localeCompare(b.date+b.start)});store.set('pk.manual',manual);render()}
+function encode(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
+function decode(s){return JSON.parse(decodeURIComponent(escape(atob(s.trim()))))}
+
+/* ---------- fun ---------- */
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var c=$('confetti'),x=c.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1),W=c.width=innerWidth*dpr,H=c.height=innerHeight*dpr;
+  var cols=['#FFD91A','#E3372B','#2B5CE6','#12885A','#FBFAF4'],ps=[],i;
+  for(i=0;i<140;i++)ps.push({x:W/2+(Math.random()-.5)*W*.3,y:H*.45,vx:(Math.random()-.5)*18*dpr,vy:-(6+Math.random()*16)*dpr,w:(5+Math.random()*7)*dpr,h:(3+Math.random()*5)*dpr,r:Math.random()*6,vr:(Math.random()-.5)*.5,c:cols[i%cols.length]});
+  var t0=performance.now();
+  (function f(t){x.clearRect(0,0,W,H);var alive=false;
+    ps.forEach(function(p){p.vy+=.45*dpr;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;if(p.y<H+20)alive=true;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()});
+    if(alive&&t-t0<5000)requestAnimationFrame(f);else x.clearRect(0,0,W,H)})(t0);
+}
+var actx=null;
+function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();var o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=1560;g.gain.setValueAtTime(.08,actx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.14);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.15)}catch(e){}}
+
+/* ---------- events ---------- */
+var sheet=$('sheet');
+function openSheet(){$('pRate').value=pay.rate;$('pTable').value=String(pay.table);$('payMsg').textContent='';$('lockMsg').textContent='';$('fDate').value=$('fDate').value||todayStr(Date.now());if(me)$('fWho').value=me;$('addMsg').textContent='';$('codeMsg').textContent='';if(sheet.showModal)sheet.showModal();else sheet.setAttribute('open','')}
+document.addEventListener('click',function(ev){
+  var t=ev.target.closest('button');if(!t)return;
+  if(t.id==='burst'){confetti();return}
+  if(t.id==='barcode'){beep();var el=$('wisdom');barcodeN=(barcodeN+1)%WISDOM.length;el.textContent=WISDOM[barcodeN];return}
+  if(t.id==='meBtn'||t.id==='editBtn'||t.id==='demoAdd'){openSheet();return}
+  if(t.id==='closeSheet'){sheet.close?sheet.close():sheet.removeAttribute('open');return}
+  if(t.id==='reloadBtn'){t.textContent='Hämtar…';loadAll().then(function(){t.textContent='Hämta schemat igen'});return}
+  if(t.dataset.ew){ecoWho=t.dataset.ew;store.set('pk.ecoWho',ecoWho);render();return}
+  if(t.dataset.em){ecoMonth=t.dataset.em;render();return}
+  if(t.id==='lbAllBtn'){lbAll=!lbAll;render();return}
+  if(t.id==='rcBtn'){rcAll=!rcAll;render();return}
+  if(t.dataset.f){filter=t.dataset.f;store.set('pk.filter',filter);render();return}
+  if(t.dataset.me!==undefined){me=t.dataset.me;store.set('pk.me',me);if(me&&!store.get('pk.ecoWho',''))ecoWho=me;render();return}
+  if(t.dataset.del!==undefined){manual.splice(+t.dataset.del,1);saveManual();return}
+  if(t.id==='copyCode'){
+    if(!manual.length){$('codeMsg').textContent='Det finns inga egna pass att dela än.';return}
+    var code=encode(manual);$('codeBox').value=code;
+    try{navigator.clipboard.writeText(code).then(function(){$('codeMsg').textContent='Koden är kopierad. Skicka den och klistra in den i den andra telefonen.'},function(){$('codeMsg').textContent='Koden ligger i rutan. Markera och kopiera den.'})}catch(e){$('codeMsg').textContent='Koden ligger i rutan. Markera och kopiera den.'}
+    return;
+  }
+  if(t.id==='pasteCode'){
+    try{var arr=decode($('codeBox').value);if(!Array.isArray(arr)||!norm(arr).length)throw 0;
+      var keys={};manual.forEach(function(r){keys[r.who+r.date+r.start+r.end]=1});var added=0;
+      arr.forEach(function(r){if(norm([r]).length&&!keys[r.who+r.date+r.start+r.end]){manual.push({who:r.who,date:r.date,start:r.start,end:r.end});added++}});
+      saveManual();$('codeMsg').textContent=added+' pass inlästa.';
+    }catch(e){$('codeMsg').textContent='Koden gick inte att läsa. Kopiera hela koden och försök igen.'}
+    return;
+  }
+});
+var barcodeN=-1;
+$('addForm').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var r={who:$('fWho').value,date:$('fDate').value,start:$('fStart').value,end:$('fEnd').value};
+  if(!norm([r]).length){$('addMsg').textContent='Fyll i datum, start och slut.';return}
+  manual.push(r);saveManual();$('addMsg').textContent='Tillagt: '+PEOPLE[r.who]+' '+r.date+' '+r.start+'–'+r.end+'.';
+});
+$('lockForm').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  if(board){board=null;store.set('pk.code','');$('lockCode').value='';render();$('lockMsg').textContent='Låst igen.';return}
+  if(!sealed){$('lockMsg').textContent='Det finns inget att låsa upp just nu. Försök igen när du har nät.';return}
+  $('lockMsg').textContent='Kollar…';
+  unlockBoard($('lockCode').value).then(function(ok){
+    $('lockCode').value='';
+    if(!ok){$('lockMsg').textContent='Fel kod.';return}
+    render();$('lockMsg').textContent='Upplåst. Topplistan finns nu under lönespecen.';
+  });
+});
+$('payForm').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var r=parseFloat(String($('pRate').value).replace(',','.'));
+  if(!(r>0)){$('payMsg').textContent='Skriv timlönen i kronor, till exempel 163,50.';return}
+  pay.rate=r;pay.table=+$('pTable').value;
+  store.set('pk.pay',{rate:pay.rate,table:pay.table});render();
+  $('payMsg').textContent='Sparat. Alla belopp är omräknade.';
+});
+sheet.addEventListener('click',function(ev){if(ev.target===sheet&&sheet.close)sheet.close()});
+
+/* ---------- load ---------- */
+function loadSchedule(){
+  return fetch('schedule.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+    if(j&&Array.isArray(j.shifts)){synced={updated:j.updated||null,source:j.source||'softone',shifts:j.shifts};store.set('pk.sched',synced)}
+  }).catch(function(){var c=store.get('pk.sched',null);if(c&&Array.isArray(c.shifts))synced=c});
+}
+/* The leaderboard is stored encrypted. The code (case does not matter) is the key and is never in the page. */
+function b64(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
+function unlockBoard(code){
+  code=String(code||'').trim().toLowerCase();
+  if(!code||!sealed||!window.crypto||!crypto.subtle)return Promise.resolve(false);
+  var enc=new TextEncoder();
+  return crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveKey']).then(function(k){
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(sealed.salt),iterations:sealed.iter,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);
+  }).then(function(key){return crypto.subtle.decrypt({name:'AES-GCM',iv:b64(sealed.iv)},key,b64(sealed.ct))}).then(function(buf){
+    var j=JSON.parse(new TextDecoder().decode(buf));if(!j||!j.months)return false;
+    board=j;store.set('pk.code',code);return true;
+  }).catch(function(){return false});
+}
+function loadBoard(){
+  return fetch('leaderboard.enc.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(j&&j.ct){sealed=j;store.set('pk.sealed',j)}}).catch(function(){})
+    .then(function(){var c=store.get('pk.code','');return c?unlockBoard(c):false});
+}
+function loadAll(){return Promise.all([loadSchedule(),loadBoard()]).then(function(){render();return loadWx()}).then(render)}
+var c0=store.get('pk.sched',null);if(c0&&Array.isArray(c0.shifts))synced=c0;
+var w0=store.get('pk.wx',null);if(w0)wx=w0;
+sealed=store.get('pk.sealed',null);
+try{localStorage.removeItem('pk.board')}catch(e){}
+render();
+setInterval(tick,1000);
+loadAll();
+document.addEventListener('visibilitychange',function(){if(!document.hidden){render();if(Date.now()-(loadAll.at||0)>5*6e4){loadAll.at=Date.now();loadAll()}}});
+
+var framed=false;try{framed=window.self!==window.top}catch(e){framed=true}
+var standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+if(!framed&&!standalone&&/iPhone|iPad|iPod/.test(navigator.userAgent))$('installHint').hidden=false;
+if(!framed&&'serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){})}
+})();
+</script>
+</body>
+</html>
