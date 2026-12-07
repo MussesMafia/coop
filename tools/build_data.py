@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Gör schedule.json och leaderboard.enc.json av SoftOne-exporter (bladet "Alla pass").
+"""Gör schedule.json och leaderboard.enc.json av schemarader från SoftOne.
+
+Raderna kommer antingen direkt från SoftOne (tools/softone_sync.py, det vanliga) eller
+från en export med bladet "Alla pass":
 
     PASSKOLLEN_KOD=... python3 tools/build_data.py export1.xlsx [export2.xlsx ...]
 
@@ -7,9 +10,9 @@ Senare filer vinner över tidigare för de datum de täcker.
 schedule.json innehåller bara personerna i PEOPLE.
 leaderboard.enc.json innehåller summor per person och månad, med initialer för kollegorna,
 krypterade med koden i miljövariabeln PASSKOLLEN_KOD. Koden ska aldrig skrivas in i repot.
-Utan kod skrivs ingen topplista. Kräver: pip install openpyxl cryptography
+Utan kod skrivs ingen topplista. Kräver: pip install cryptography (och openpyxl för exporter)
 """
-import sys, os, json, base64, datetime, collections, pathlib, openpyxl
+import sys, os, json, base64, datetime, collections, pathlib
 
 ITER = 250000
 
@@ -101,6 +104,7 @@ def paid(d, start, end, breaks):
 
 
 def read(path):
+    import openpyxl
     ws = openpyxl.load_workbook(path, data_only=True)["Alla pass"]
     it = ws.iter_rows(values_only=True)
     head = [str(c or "").strip() for c in next(it)]
@@ -136,8 +140,11 @@ def main(paths):
             by_date[d] = []
         for r in rows:
             by_date[r["date"]].append(r)
-    rows = [r for d in sorted(by_date) for r in by_date[d]]
+    print(build([r for d in sorted(by_date) for r in by_date[d]]))
 
+
+def build(rows):
+    """rows: dict med date, name, start, end, role, typ ("Pass" för arbetspass), why, breaks [(hh:mm, min)]."""
     shifts = []
     for r in rows:
         who = PEOPLE.get(r["name"].split(" ")[0])
@@ -179,7 +186,7 @@ def main(paths):
     code = os.environ.get("PASSKOLLEN_KOD", "")
     if code:
         (ROOT / "leaderboard.enc.json").write_text(json.dumps(encrypt({"updated": now, "months": out}, code)) + "\n", encoding="utf-8")
-    print("pass: %d  topplista: %s" % (len(shifts), ", ".join("%s (%d personer)" % (k, len(v["rows"])) for k, v in out.items()) if code else "hoppades över, PASSKOLLEN_KOD saknas"))
+    return "pass: %d  topplista: %s" % (len(shifts), ", ".join("%s (%d personer)" % (k, len(v["rows"])) for k, v in out.items()) if code else "hoppades över, PASSKOLLEN_KOD saknas")
 
 
 if __name__ == "__main__":

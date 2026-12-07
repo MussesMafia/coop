@@ -1,0 +1,48 @@
+name: Synka schemat från SoftOne
+
+# Körs två gånger om dagen (tiderna är UTC) och kan startas för hand under Actions > Run workflow.
+# Kräver tre hemligheter under Settings > Secrets and variables > Actions:
+#   SOFTONE_USER, SOFTONE_PASS och PASSKOLLEN_KOD (koden till topplistan).
+# Loggen är offentlig. Skriptet skriver bara ut antal pass och datum.
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+    - cron: '23 15 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet cryptography
+      - name: Hämta schemat och bygg filerna
+        env:
+          TZ: Europe/Stockholm
+          SOFTONE_USER: ${{ secrets.SOFTONE_USER }}
+          SOFTONE_PASS: ${{ secrets.SOFTONE_PASS }}
+          PASSKOLLEN_KOD: ${{ secrets.PASSKOLLEN_KOD }}
+        run: python3 tools/softone_sync.py
+      - name: Spara ändringarna
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add schedule.json leaderboard.enc.json
+          if git diff --cached --quiet; then
+            echo "Inget att spara."
+          else
+            git commit --quiet -m "Synka schemat från SoftOne"
+            git push --quiet
+          fi
