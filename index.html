@@ -195,6 +195,12 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 .lb-row.us .nm{font-family:var(--body);font-weight:700}
 .lb-row.us.anton .t i{background:var(--anton)} .lb-row.us.elvin .t i{background:var(--elvin)}
 .lb-row.us .kr{color:var(--ink)}
+.lb-row.ghost{opacity:.45}
+.lb-row.ghost .nm,.lb-row.ghost .pt,.lb-row.ghost .kr{letter-spacing:.15em}
+.lb-lock{display:grid;grid-template-columns:1fr auto;gap:4px 8px;margin-top:12px;max-width:340px}
+.lb-lock label{grid-column:1 / -1;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lb-lock input{font:inherit;font-size:16px;color:var(--ink);background:transparent;border:1.5px solid var(--ink);border-radius:9px;padding:9px 10px;min-height:46px;width:100%;min-width:0}
+.lb-stamp{display:inline-block;border:2px solid var(--sale);color:var(--sale);font-family:var(--mono);font-weight:500;font-size:11px;letter-spacing:.1em;padding:1px 7px;transform:rotate(-4deg)}
 .lb-gap{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;padding:2px 0;border-top:1px solid var(--line)}
 .lb-note{font-size:13px;color:var(--muted);margin:0}
 /* ---------- stats ---------- */
@@ -278,7 +284,13 @@ textarea{font-family:var(--mono);font-size:12px;min-height:64px;resize:vertical}
   <div id="lbWrap" hidden>
     <div class="sec-head"><h2>Topplistan</h2><span id="lbSpan"></span></div>
     <section class="lb" id="lb" style="margin-top:10px"></section>
-    <div class="btns" style="display:flex;margin-top:10px"><button class="chip" id="lbAllBtn" type="button">Visa alla</button></div>
+    <form class="lb-lock" id="lockForm" hidden>
+      <label for="lockCode">Lösenord</label>
+      <input id="lockCode" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+      <button class="primary" type="submit">Lås upp</button>
+    </form>
+    <p class="msg" id="lockMsg" role="status" style="margin:6px 0 0;min-height:0"></p>
+    <div class="btns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="chip" id="lbAllBtn" type="button">Visa alla</button><button class="chip" id="lbLockBtn" type="button">Lås topplistan</button></div>
     <p class="lb-note" id="lbNote" style="margin-top:10px"></p>
   </div>
 
@@ -305,14 +317,6 @@ textarea{font-family:var(--mono);font-size:12px;min-height:64px;resize:vertical}
         <button type="button" data-me="elvin" aria-pressed="false">Elvin</button>
         <button type="button" data-me="" aria-pressed="true">Ingen</button>
       </div>
-    </div>
-    <div id="codeWrap">
-      <h3>Kod</h3>
-      <form class="form" id="lockForm">
-        <label class="wide" id="lockLabel">Har du fått en kod? Skriv den här<input id="lockCode" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
-        <button class="chip wide" type="submit" id="lockBtn">Lås upp</button>
-      </form>
-      <p class="msg" id="lockMsg" role="status"></p>
     </div>
     <div>
       <h3>Lön · ändringar sparas bara på den här telefonen</h3>
@@ -648,6 +652,14 @@ function slipHTML(m){
 }
 function lbRender(m){
   var mo=board&&board.months&&board.months[ecoMonth], wrap=$('lbWrap');
+  $('lockForm').hidden=!!board;$('lbLockBtn').hidden=!board;
+  if(!board&&sealed&&!m.demo){
+    wrap.hidden=false;$('lbAllBtn').hidden=true;
+    $('lbSpan').innerHTML='<span class="lb-stamp">LÅST</span>';
+    $('lb').innerHTML=[92,84,79,71,66].map(function(w,i){return '<div class="lb-row ghost'+(i<3?' top':'')+'" aria-hidden="true"><span class="rk">'+(i+1)+'</span><span class="nm">•••</span><div class="t"><i style="width:'+w+'%"></i></div><span class="pt">•••</span><span class="kr">•••</span></div>'}).join('');
+    $('lbNote').textContent='Topplistan rankar alla i butiken efter månadens poäng. Den är låst med lösenord.';
+    return;
+  }
   if(m.demo||!mo||!mo.rows||!mo.rows.length){wrap.hidden=true;return}
   wrap.hidden=false;
   var rows=mo.rows.map(function(r){return {who:r.who||'',n:r.who?PEOPLE[r.who]:String(r.n||'?'),pts:((+r.min||0)+(+r.ob50||0)*.5+(+r.ob70||0)*.7+(+r.ob100||0))/60,h:(+r.min||0)/60}}).sort(function(a,b){return b.pts-a.pts});
@@ -699,7 +711,6 @@ function render(){
   var up=synced.updated?Date.parse(synced.updated):NaN;
   $('syncSpan').textContent=m.demo?'exempelpass':isNaN(up)?'egna pass':'SoftOne '+dayLabel(todayStr(up),m.today)+' '+hm(up);
   $('footNote').textContent=m.demo?'Inget schema inläst än.':isNaN(up)?'Visar pass som lagts in för hand på den här telefonen.':'Schemat lästes in från SoftOne '+dayLabel(todayStr(up),m.today)+' kl. '+hm(up)+'. Byten efter det syns inte förrän nästa inläsning.';
-  $('lockLabel').hidden=!!board;$('lockBtn').textContent=board?'Lås topplistan igen':'Lås upp';
   $('wxNow').textContent=wx&&wx.cur?wmo(wx.cur.code)[0]+' '+wx.cur.temp+'° nu':'';
   $('meBtn').textContent=me?PEOPLE[me]:'Vem är du?';
   document.querySelectorAll('.seg [data-f]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.f===filter))});
@@ -742,7 +753,7 @@ function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioConte
 
 /* ---------- events ---------- */
 var sheet=$('sheet');
-function openSheet(){$('pRate').value=pay.rate;$('pTable').value=String(pay.table);$('payMsg').textContent='';$('lockMsg').textContent='';$('fDate').value=$('fDate').value||todayStr(Date.now());if(me)$('fWho').value=me;$('addMsg').textContent='';$('codeMsg').textContent='';if(sheet.showModal)sheet.showModal();else sheet.setAttribute('open','')}
+function openSheet(){$('pRate').value=pay.rate;$('pTable').value=String(pay.table);$('payMsg').textContent='';$('fDate').value=$('fDate').value||todayStr(Date.now());if(me)$('fWho').value=me;$('addMsg').textContent='';$('codeMsg').textContent='';if(sheet.showModal)sheet.showModal();else sheet.setAttribute('open','')}
 document.addEventListener('click',function(ev){
   var t=ev.target.closest('button');if(!t)return;
   if(t.id==='burst'){confetti();return}
@@ -753,6 +764,7 @@ document.addEventListener('click',function(ev){
   if(t.dataset.ew){ecoWho=t.dataset.ew;store.set('pk.ecoWho',ecoWho);render();return}
   if(t.dataset.em){ecoMonth=t.dataset.em;render();return}
   if(t.id==='lbAllBtn'){lbAll=!lbAll;render();return}
+  if(t.id==='lbLockBtn'){board=null;lbAll=false;store.set('pk.code','');render();$('lockMsg').textContent='Topplistan är låst igen.';return}
   if(t.id==='rcBtn'){rcAll=!rcAll;render();return}
   if(t.dataset.f){filter=t.dataset.f;store.set('pk.filter',filter);render();return}
   if(t.dataset.me!==undefined){me=t.dataset.me;store.set('pk.me',me);if(me&&!store.get('pk.ecoWho',''))ecoWho=me;render();return}
@@ -781,13 +793,11 @@ $('addForm').addEventListener('submit',function(ev){
 });
 $('lockForm').addEventListener('submit',function(ev){
   ev.preventDefault();
-  if(board){board=null;store.set('pk.code','');$('lockCode').value='';render();$('lockMsg').textContent='Låst igen.';return}
-  if(!sealed){$('lockMsg').textContent='Det finns inget att låsa upp just nu. Försök igen när du har nät.';return}
   $('lockMsg').textContent='Kollar…';
   unlockBoard($('lockCode').value).then(function(ok){
     $('lockCode').value='';
-    if(!ok){$('lockMsg').textContent='Fel kod.';return}
-    render();$('lockMsg').textContent='Upplåst. Topplistan finns nu under lönespecen.';
+    if(!ok){$('lockMsg').textContent='Fel lösenord. Försök igen.';return}
+    $('lockMsg').textContent='';render();
   });
 });
 $('payForm').addEventListener('submit',function(ev){
