@@ -657,7 +657,7 @@ function lbRender(m){
     wrap.hidden=false;$('lbAllBtn').hidden=true;
     $('lbSpan').innerHTML='<span class="lb-stamp">LÅST</span>';
     $('lb').innerHTML=[92,84,79,71,66].map(function(w,i){return '<div class="lb-row ghost'+(i<3?' top':'')+'" aria-hidden="true"><span class="rk">'+(i+1)+'</span><span class="nm">•••</span><div class="t"><i style="width:'+w+'%"></i></div><span class="pt">•••</span><span class="kr">•••</span></div>'}).join('');
-    $('lbNote').textContent='Topplistan rankar alla i butiken efter månadens poäng. Den är låst med lösenord.';
+    $('lbNote').textContent='Topplistan rankar alla i butiken. En poäng är en betald timme på vanlig tid. Kväll ger 1,5 poäng per timme, sen kväll 1,7 och helg 2. Flest poäng under månaden vinner, och poäng gånger timlön blir lönen före skatt. Den är låst med lösenord.';
     return;
   }
   if(m.demo||!mo||!mo.rows||!mo.rows.length){wrap.hidden=true;return}
