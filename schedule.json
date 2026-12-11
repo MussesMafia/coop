@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-11T08:41:05+01:00",
+ "updated": "2026-12-11T22:07:45+01:00",
  "source": "softone",
  "place": "Coop Gubbängen",
  "shifts": [
@@ -801,19 +801,6 @@
    ]
   },
   {
-   "who": "anton",
-   "date": "2026-12-12",
-   "start": "17:55",
-   "end": "23:10",
-   "role": "Butik",
-   "breaks": [
-    [
-     "21:00",
-     15
-    ]
-   ]
-  },
-  {
    "who": "elvin",
    "date": "2026-12-14",
    "start": "07:00",
@@ -1074,6 +1061,13 @@
      60
     ]
    ]
+  },
+  {
+   "who": "anton",
+   "date": "2026-12-29",
+   "start": "19:10",
+   "end": "23:10",
+   "role": "Butik"
   },
   {
    "who": "elvin",
